@@ -119,6 +119,7 @@ export interface CreditSummary {
   totalBalance: number;
   creditCardBalance: number;
   dueThisMonth: number;
+  dueNextMonth: number;
   paidThisMonth: number;
   dueWithin30Days: number;
   activeCount: number;

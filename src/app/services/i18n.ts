@@ -44,6 +44,7 @@ const DICT: Record<AppLang, Record<string, string>> = {
 
     // Home Stats
     payThisMonth: 'Pay this mo',
+    payNextMonth: 'Pay next mo',
     payTotal: 'Pay total',
     dueThisMonth: 'Due in {month}',
     paidThisMonth: 'Paid in {month}',
@@ -158,7 +159,7 @@ const DICT: Record<AppLang, Record<string, string>> = {
     tipSplitCount: 'Total number of equal parts (default 4).',
     tipSplitInterval: 'Days between each scheduled payment (e.g. 30 for monthly, 14 for biweekly).',
     tipEscrow: 'Optional monthly insurance or property tax included in your mortgage payment.',
-    tipIncludeMonth: 'Count this credit in the Pay this mo figure on the home screen.',
+    tipIncludeMonth: 'Count this credit in the Pay this mo and Pay next mo figures on the home screen.',
     tipIncludeTotal: 'Count this credit balance in the Pay total figure on the home screen.',
     tipCreditCurrency: 'Currency for this credit. Summary and statistics convert automatically using current exchange rates.',
 
@@ -316,6 +317,7 @@ const DICT: Record<AppLang, Record<string, string>> = {
 
     // Home Stats
     payThisMonth: 'До сплати за місяць',
+    payNextMonth: 'До сплати наступного міс.',
     payTotal: 'Усього до сплати',
     dueThisMonth: 'До сплати ({month})',
     paidThisMonth: 'Сплачено ({month})',
@@ -430,7 +432,7 @@ const DICT: Record<AppLang, Record<string, string>> = {
     tipSplitCount: 'Загальна кількість рівних платежів (за замовчуванням 4).',
     tipSplitInterval: 'Кількість днів між платежами (напр., 30 — раз на місяць, 14 — раз на 2 тижні).',
     tipEscrow: 'Необовʼязковий щомісячний платіж за страхування чи податки у складі іпотеки.',
-    tipIncludeMonth: 'Включати цей кредит у суму «До сплати за місяць» на головному екрані.',
+    tipIncludeMonth: 'Включати цей кредит у суми «За місяць» і «Наступного міс.» на головному екрані.',
     tipIncludeTotal: 'Включати залишок цього кредиту в суму «Усього до сплати» на головному екрані.',
     tipCreditCurrency: 'Валюта цього кредиту. Підсумки та статистика автоматично конвертуються за поточним курсом.',
 

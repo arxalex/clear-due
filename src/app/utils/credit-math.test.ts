@@ -681,6 +681,137 @@ test('getPaymentPrincipalAndInterest computes principal and interest for both lo
   assert.equal(getPaymentPrincipalAndInterest(sampleCard), null);
 });
 
+test('computeSummary calculates dueNextMonth across cards, split plans, loans, and mortgages', () => {
+  const today = '2026-12-30'; // Next month is 2027-01
+  const rates = { USD: 1, UAH: 40, EUR: 0.8 };
+
+  const multiCycleCard: CreditItem = {
+    id: 'cc-nm',
+    type: 'credit_card',
+    name: 'Card',
+    provider: '',
+    currency: 'USD',
+    creditLimit: 5000,
+    totalAmount: 5000,
+    cardBalance: 4500,
+    balance: 500,
+    apr: 0,
+    nextPaymentDate: '2026-12-31',
+    nextPaymentAmount: 300,
+    billingCycles: [
+      { id: 'c-dec', spendMonth: '2026-11', dueDate: '2026-12-31', amount: 300 },
+      { id: 'c-jan', spendMonth: '2026-12', dueDate: '2027-01-31', amount: 200 },
+    ],
+    createdAt: '2026-11-01',
+  };
+
+  // Loan due Dec 31 with $700 left and $500/mo -> $500 this mo, $200 left next mo
+  const recurringLoan: CreditItem = {
+    id: 'loan-nm',
+    type: 'installment',
+    name: 'Recurring Loan',
+    provider: '',
+    currency: 'USD',
+    totalAmount: 2000,
+    balance: 700,
+    nextPaymentDate: '2026-12-31',
+    nextPaymentAmount: 500,
+    apr: 0,
+    totalInstallments: 4,
+    paidInstallments: 2,
+    createdAt: '2026-09-01',
+  };
+
+  // Final-payment loan due Dec 31 -> $500 this mo, $0 next mo
+  const finalLoan: CreditItem = {
+    id: 'loan-final-nm',
+    type: 'installment',
+    name: 'Final Loan',
+    provider: '',
+    currency: 'USD',
+    totalAmount: 2000,
+    balance: 500,
+    nextPaymentDate: '2026-12-31',
+    nextPaymentAmount: 500,
+    apr: 0,
+    totalInstallments: 4,
+    paidInstallments: 3,
+    createdAt: '2026-09-01',
+  };
+
+  // Already paid Dec -> nextPaymentDate is Jan 15 in EUR (80 EUR = 100 USD)
+  const janEurLoan: CreditItem = {
+    id: 'loan-eur-jan',
+    type: 'installment',
+    name: 'EUR Loan',
+    provider: '',
+    currency: 'EUR',
+    totalAmount: 800,
+    balance: 320,
+    nextPaymentDate: '2027-01-15',
+    nextPaymentAmount: 80, // = 100 USD
+    apr: 0,
+    totalInstallments: 10,
+    paidInstallments: 6,
+    createdAt: '2026-06-01',
+  };
+
+  // Pay in Parts with 1 step in Dec ($100) and 2 steps in Jan ($100 + $100 = $200)
+  const splitJan: CreditItem = {
+    id: 'p4-nm',
+    type: 'pay_in_4',
+    name: 'Split',
+    provider: '',
+    currency: 'USD',
+    totalAmount: 400,
+    balance: 300,
+    nextPaymentDate: '2026-12-31',
+    nextPaymentAmount: 100,
+    apr: 0,
+    createdAt: '2026-12-01',
+    payIn4Steps: [
+      { index: 1, dueDate: '2026-12-15', amount: 100, paid: true },
+      { index: 2, dueDate: '2026-12-31', amount: 100, paid: false },
+      { index: 3, dueDate: '2027-01-14', amount: 100, paid: false },
+      { index: 4, dueDate: '2027-01-28', amount: 100, paid: false },
+    ],
+  };
+
+  // Credit excluded via includeInPayThisMonth: false must be omitted from BOTH dueThisMonth and dueNextMonth
+  const excludedFromMonthly: CreditItem = {
+    id: 'loan-excluded-mo',
+    type: 'installment',
+    name: 'Excluded Loan',
+    provider: '',
+    currency: 'USD',
+    totalAmount: 3000,
+    balance: 1500,
+    nextPaymentDate: '2026-12-31',
+    nextPaymentAmount: 500,
+    apr: 0,
+    totalInstallments: 6,
+    paidInstallments: 3,
+    includeInPayThisMonth: false,
+    includeInPayTotal: true,
+    createdAt: '2026-06-01',
+  };
+
+  const summary = computeSummary(
+    [multiCycleCard, recurringLoan, finalLoan, janEurLoan, splitJan, excludedFromMonthly],
+    [],
+    today,
+    5,
+    'USD',
+    rates,
+  );
+
+  // This mo: 300 (card) + 500 (recurringLoan) + 500 (finalLoan) + 100 (split) = 1400 (excludedFromMonthly omitted)
+  assert.equal(summary.dueThisMonth, 1400);
+  // Next mo: 200 (card Jan cycle) + 200 (recurringLoan remainder) + 0 (finalLoan) + 100 (janEurLoan) + 200 (split 2 Jan steps) = 700 (excludedFromMonthly omitted)
+  assert.equal(summary.dueNextMonth, 700);
+});
+
+
 
 
 

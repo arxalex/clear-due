@@ -1063,6 +1063,54 @@ export function computeSummary(
       .reduce((sum, item) => sum + toDisplay(item.amount, item.currency), 0),
   );
 
+  const nextMonthPrefix = addMonthsIso(`${todayIso.slice(0, 7)}-01`, 1, 1).slice(0, 7);
+  const currentMonthPrefix = todayIso.slice(0, 7);
+
+  let dueNextMonthRaw = 0;
+  for (const credit of credits) {
+    if (credit.balance <= 0 || credit.includeInPayThisMonth === false) continue;
+
+    if (credit.type === 'credit_card') {
+      const cycles = getCardActiveBillingCycles(credit);
+      for (const cycle of cycles) {
+        if (cycle.dueDate.slice(0, 7) === nextMonthPrefix) {
+          dueNextMonthRaw += toDisplay(cycle.amount, credit.currency);
+        }
+      }
+      continue;
+    }
+
+    if (credit.type === 'pay_in_4' && credit.payIn4Steps && credit.payIn4Steps.length > 0) {
+      for (const step of credit.payIn4Steps) {
+        if (!step.paid && step.dueDate.slice(0, 7) === nextMonthPrefix) {
+          dueNextMonthRaw += toDisplay(step.amount, credit.currency);
+        }
+      }
+      continue;
+    }
+
+    const duePrefix = credit.nextPaymentDate.slice(0, 7);
+    if (duePrefix === nextMonthPrefix) {
+      const amt =
+        credit.type === 'installment'
+          ? roundMoney(Math.min(credit.nextPaymentAmount, credit.balance))
+          : credit.nextPaymentAmount;
+      dueNextMonthRaw += toDisplay(amt, credit.currency);
+    } else if (duePrefix <= currentMonthPrefix && getRemainingPaymentCount(credit) > 1) {
+      if (credit.type === 'installment') {
+        const appliedThisMonth = roundMoney(Math.min(credit.nextPaymentAmount, credit.balance));
+        const remainingForNextMonth = roundMoney(Math.max(0, credit.balance - appliedThisMonth));
+        if (remainingForNextMonth > 0) {
+          const nextAmt = roundMoney(Math.min(credit.nextPaymentAmount, remainingForNextMonth));
+          dueNextMonthRaw += toDisplay(nextAmt, credit.currency);
+        }
+      } else if (credit.type === 'mortgage') {
+        dueNextMonthRaw += toDisplay(credit.nextPaymentAmount, credit.currency);
+      }
+    }
+  }
+  const dueNextMonth = roundMoney(dueNextMonthRaw);
+
   const paidThisMonth = roundMoney(
     transactions
       .filter((tx) => tx.kind !== 'withdraw' && isSameMonth(tx.date, todayIso))
@@ -1086,6 +1134,7 @@ export function computeSummary(
     totalBalance,
     creditCardBalance: byType.credit_card.balance,
     dueThisMonth,
+    dueNextMonth,
     paidThisMonth,
     dueWithin30Days,
     activeCount,
