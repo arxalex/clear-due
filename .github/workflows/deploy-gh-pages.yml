@@ -31,8 +31,13 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
       - name: Install dependencies
-        run: npm install
+        run: bun install
 
       - name: Resolve base href
         id: base
@@ -48,7 +53,7 @@ jobs:
           echo "href=${BASE_HREF}" >> "$GITHUB_OUTPUT"
 
       - name: Build Angular frontend
-        run: npx ng build --configuration=production --base-href "${{ steps.base.outputs.href }}"
+        run: bun x ng build --configuration=production --base-href "${{ steps.base.outputs.href }}"
 
       - name: Prepare GitHub Pages static bundle
         shell: bash
