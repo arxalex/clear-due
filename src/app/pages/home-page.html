@@ -1,0 +1,374 @@
+<div class="space-y-6">
+  <!-- 1. Top Obsidian Stat Card -->
+  <section aria-label="Stats">
+    <div
+      class="relative rounded-[28px] bg-[#120F0D] text-white px-6 py-7 sm:px-8 sm:py-9 text-center shadow-[0_18px_40px_-24px_rgba(18,15,13,0.45)]"
+    >
+      <a
+        routerLink="/credits"
+        [attr.aria-label]="i18n.t('navAllCredits')"
+        class="absolute top-4 right-4 sm:top-5 sm:right-5 w-9 h-9 rounded-full bg-[#F9843B] text-white inline-flex items-center justify-center hover:bg-[#E7732B] transition-colors"
+      >
+        <mat-icon class="text-base">north_east</mat-icon>
+      </a>
+
+      <div class="flex flex-col items-center justify-center">
+        @if (summary().overdueCount > 0) {
+          <span
+            class="mb-2 px-2.5 py-0.5 rounded-full bg-[#F9843B]/20 text-[11px] font-semibold text-[#FF9E64] tabular-nums"
+          >
+            {{ i18n.t('overdueCount', { n: summary().overdueCount }) }}
+          </span>
+        }
+
+        <p class="text-xs sm:text-sm font-medium text-white/60 tracking-wide">
+          {{ i18n.t('payThisMonth') }}
+        </p>
+
+        <p class="mt-1.5 text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-white">
+          {{ i18n.formatMoney(summary().dueThisMonth) }}
+        </p>
+
+        <p class="mt-2.5 text-xs sm:text-sm text-white/55 tabular-nums">
+          <span>{{ i18n.t('payTotal') }}</span>
+          <span class="mx-1.5 text-white/30" aria-hidden="true">·</span>
+          <span class="font-semibold text-white/80">
+            {{ i18n.formatMoney(summary().totalBalance) }}
+          </span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. This Month's Activity -->
+  <section aria-labelledby="month-activity-heading" class="glass-card rounded-[28px] overflow-hidden">
+    <div class="px-5 py-2.5 border-b border-[#14110F]/[0.06] flex items-center justify-between gap-2">
+      <h2 id="month-activity-heading" class="text-sm font-bold text-[#14110F]">
+        {{ i18n.t('monthActivity', { month: currentMonthName() }) }}
+      </h2>
+      <a
+        routerLink="/calendar"
+        class="py-1 px-1 inline-flex items-center gap-0.5 text-xs font-semibold text-[#C95C16] hover:text-[#14110F] hover:underline underline-offset-4 transition-colors"
+      >
+        <span>{{ i18n.t('navCalendar') }}</span>
+        <mat-icon class="text-sm">north_east</mat-icon>
+      </a>
+    </div>
+
+    @if (monthActivity().length === 0) {
+      <div class="px-5 py-8 text-center">
+        @if (store.credits().length === 0) {
+          <p class="text-sm font-medium text-[#5F5751]">{{ i18n.t('noActivityEmpty') }}</p>
+          <a
+            routerLink="/add"
+            class="mt-3.5 min-h-[44px] px-5 inline-flex items-center gap-1.5 rounded-full bg-[#14110F] text-white text-xs font-semibold hover:bg-[#F9843B] transition-colors"
+          >
+            <mat-icon class="text-base">add</mat-icon>
+            <span>{{ i18n.t('navAddCredit') }}</span>
+          </a>
+        } @else {
+          <p class="text-sm font-semibold text-emerald-700">
+            {{ i18n.t('allClearMonth', { month: currentMonthName() }) }}
+          </p>
+        }
+      </div>
+    } @else {
+      <div class="divide-y divide-[#14110F]/[0.06]">
+        @for (item of monthActivity(); track item.id) {
+          <div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+            <a
+              [routerLink]="['/credits', item.creditId]"
+              class="min-w-0 flex-1 group block focus:outline-none"
+            >
+              <p
+                class="text-sm font-semibold text-[#14110F] group-hover:text-[#C95C16] transition-colors truncate"
+              >
+                {{ item.creditName }}
+              </p>
+              <div class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#7A7068]">
+                @if (item.kind === 'grace_end') {
+                  <span>{{ i18n.t('graceCutoff') }}</span>
+                  <span aria-hidden="true">·</span>
+                } @else {
+                  <span class="hidden sm:inline">{{ i18n.typeLabel(item.creditType) }}</span>
+                  <span class="hidden sm:inline" aria-hidden="true">·</span>
+                }
+                <span class="tabular-nums shrink-0">{{ i18n.formatShortDate(item.dueDate) }}</span>
+                <span aria-hidden="true">·</span>
+                <span
+                  class="shrink-0"
+                  [class]="
+                    item.status === 'overdue'
+                      ? 'font-semibold text-red-700'
+                      : item.status === 'due_soon' || item.kind === 'grace_end'
+                        ? 'font-semibold text-[#C95C16]'
+                        : 'text-[#7A7068]'
+                  "
+                >
+                  {{ i18n.formatCountdown(item.daysUntil) }}
+                </span>
+              </div>
+            </a>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="text-sm font-bold tabular-nums text-[#14110F]">
+                {{ i18n.formatMoney(item.amount, item.currency) }}
+              </span>
+              <button
+                type="button"
+                (click)="markPaid(item)"
+                [attr.aria-label]="i18n.t('paid') + ' ' + item.creditName"
+                class="min-h-[42px] px-3.5 inline-flex items-center gap-1 rounded-full bg-[#14110F] text-white text-xs font-semibold hover:bg-[#F9843B] transition-colors whitespace-nowrap shrink-0"
+              >
+                <mat-icon class="text-base">check</mat-icon>
+                <span>{{ i18n.t('paid') }}</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- 3. Credit Cards -->
+  <section aria-labelledby="credit-cards-heading" class="space-y-3">
+    <div class="px-1">
+      <h2 id="credit-cards-heading" class="text-sm sm:text-base font-bold text-[#14110F]">
+        {{ i18n.t('creditCards') }}
+      </h2>
+    </div>
+
+    @if (creditCards().length === 0) {
+      <div class="glass-card rounded-[28px] px-5 py-6 text-center">
+        <span class="text-sm text-[#7A7068]">{{ i18n.t('noCardsEmpty') }}</span>
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        @for (card of creditCards(); track card.id) {
+          <article class="glass-card rounded-[28px] p-5 flex flex-col justify-between gap-4">
+            <a
+              [routerLink]="['/credits', card.id]"
+              class="block space-y-3 group focus:outline-none"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3
+                    class="text-base font-bold text-[#14110F] group-hover:text-[#C95C16] transition-colors truncate"
+                  >
+                    {{ card.name }}
+                  </h3>
+                </div>
+                <div class="flex items-start gap-2.5 shrink-0">
+                  <div class="text-right">
+                    <p class="text-xl font-bold tabular-nums text-[#14110F]">
+                      {{ i18n.formatMoney(card.balance, card.currency) }}
+                    </p>
+                    <p class="text-xs text-[#7A7068] tabular-nums">
+                      {{
+                        i18n.t('onCardLabel', {
+                          bal: i18n.formatMoney(cardAvailable(card), card.currency),
+                          limit: i18n.formatMoney(card.creditLimit ?? card.totalAmount, card.currency),
+                        })
+                      }}
+                    </p>
+                  </div>
+                  <span
+                    class="w-8 h-8 rounded-full bg-[#F4F0EB] text-[#14110F] group-hover:bg-[#F9843B] group-hover:text-white inline-flex items-center justify-center transition-colors shrink-0 mt-0.5"
+                  >
+                    <mat-icon class="text-base">north_east</mat-icon>
+                  </span>
+                </div>
+              </div>
+
+              @if (card.creditLimit && card.creditLimit > 0) {
+                <div
+                  class="h-2.5 w-full rounded-full overflow-hidden bg-[#EFEAE4] flex items-stretch gap-[2px]"
+                  role="progressbar"
+                  [attr.aria-valuenow]="limitPaidPercent(card)"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                >
+                  @if (limitPaidPercent(card) > 0) {
+                    <div
+                      class="h-full bg-emerald-500 transition-all"
+                      [class]="cardCycleSegments(card).length === 0 ? 'rounded-full' : 'rounded-l-full'"
+                      [style.width.%]="limitPaidPercent(card)"
+                    ></div>
+                  }
+                  @for (seg of cardCycleSegments(card); track seg.cycle.id; let isLast = $last; let isFirst = $first) {
+                    <div
+                      class="h-full transition-all"
+                      [class]="
+                        seg.colorClass +
+                        (limitPaidPercent(card) === 0 && isFirst ? ' rounded-l-full' : '') +
+                        (isLast ? ' rounded-r-full' : '')
+                      "
+                      [style.width.%]="seg.widthPct"
+                    ></div>
+                  }
+                </div>
+              }
+
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#7A7068]">
+                <span class="tabular-nums">
+                  {{ i18n.t('dueLabel', { date: i18n.formatShortDate(card.nextPaymentDate) }) }}
+                  @if (cardCycles(card).length > 1) {
+                    <span class="font-semibold text-[#C95C16]">
+                      · {{ i18n.t('moreBillingDates', { n: cardCycles(card).length - 1 }) }}
+                    </span>
+                  }
+                </span>
+
+                @if (card.gracePeriodEndDate) {
+                  <span
+                    class="font-semibold tabular-nums"
+                    [class]="
+                      graceDaysLeft(card) < 0
+                        ? 'text-red-700'
+                        : graceDaysLeft(card) <= 7
+                          ? 'text-[#C95C16]'
+                          : 'text-emerald-700'
+                    "
+                  >
+                    @if (graceDaysLeft(card) < 0) {
+                      {{ i18n.t('graceEnded', { n: Math.abs(graceDaysLeft(card)) }) }}
+                    } @else {
+                      {{ i18n.t('graceDaysLeft', { n: graceDaysLeft(card) }) }}
+                    }
+                  </span>
+                }
+              </div>
+
+              @if (cardCycles(card).length > 0) {
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                  @for (cyc of cardCycles(card); track cyc.id; let idx = $index) {
+                    <span
+                      class="px-2.5 py-1 rounded-full bg-[#FAF8F5] border border-[#14110F]/[0.08] text-[11px] font-semibold tabular-nums text-[#5F5751] inline-flex items-center gap-1.5"
+                    >
+                      <span
+                        class="w-2 h-2 rounded-full shrink-0"
+                        [class]="cycleColorClass(idx, cyc)"
+                      ></span>
+                      <span>{{ i18n.formatShortDate(cyc.dueDate) }} · {{ i18n.formatMoney(cyc.amount, card.currency) }}</span>
+                    </span>
+                  }
+                </div>
+              }
+            </a>
+
+            <div class="pt-3 border-t border-[#14110F]/[0.06] grid grid-cols-2 gap-2">
+              <a
+                [routerLink]="['/cards', card.id, 'transaction']"
+                [queryParams]="{ mode: 'transaction' }"
+                [attr.aria-label]="i18n.t('transaction') + ' ' + card.name"
+                class="min-h-[42px] px-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#14110F] text-white text-xs font-semibold hover:bg-[#F9843B] transition-colors whitespace-nowrap"
+              >
+                <mat-icon class="text-base">swap_vert</mat-icon>
+                <span>{{ i18n.t('transaction') }}</span>
+              </a>
+              <a
+                [routerLink]="['/cards', card.id, 'transaction']"
+                [queryParams]="{ mode: 'balance' }"
+                [attr.aria-label]="i18n.t('setBalance') + ' ' + card.name"
+                class="min-h-[42px] px-3 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#14110F]/10 bg-[#FAF8F5] text-[#14110F] text-xs font-semibold hover:bg-[#F4F0EB] transition-colors whitespace-nowrap"
+              >
+                <mat-icon class="text-base">account_balance_wallet</mat-icon>
+                <span>{{ i18n.t('setBalance') }}</span>
+              </a>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- 4. Navigation Tiles -->
+  <section aria-label="Pages">
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+      <a
+        routerLink="/add"
+        class="min-h-[56px] bg-[#120F0D] text-white rounded-[24px] px-4 py-3 flex items-center justify-between gap-2 hover:bg-[#2A2420] transition-colors"
+      >
+        <span class="inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold min-w-0">
+          <mat-icon class="text-lg text-[#F9843B] shrink-0">add_circle_outline</mat-icon>
+          <span class="truncate">{{ i18n.t('navAddCredit') }}</span>
+        </span>
+        <mat-icon class="text-base text-white/60 shrink-0 hidden sm:inline-flex">north_east</mat-icon>
+      </a>
+
+      <a
+        routerLink="/credits"
+        class="min-h-[56px] glass-card rounded-[24px] px-4 py-3 flex items-center justify-between gap-2 hover:border-[#14110F]/20 transition-colors"
+      >
+        <span class="inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold text-[#14110F] min-w-0">
+          <mat-icon class="text-lg text-[#5F5751] shrink-0">format_list_bulleted</mat-icon>
+          <span class="truncate">{{ i18n.t('navAllCredits') }}</span>
+        </span>
+        <span
+          class="min-w-[24px] h-6 px-1.5 rounded-full bg-[#F4F0EB] text-xs font-bold tabular-nums text-[#14110F] inline-flex items-center justify-center shrink-0"
+        >
+          {{ store.credits().length }}
+        </span>
+      </a>
+
+      <a
+        routerLink="/transactions"
+        class="min-h-[56px] glass-card rounded-[24px] px-4 py-3 flex items-center justify-between gap-2 hover:border-[#14110F]/20 transition-colors"
+      >
+        <span class="inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold text-[#14110F] min-w-0">
+          <mat-icon class="text-lg text-[#5F5751] shrink-0">receipt_long</mat-icon>
+          <span class="truncate">{{ i18n.t('navTransactions') }}</span>
+        </span>
+        <span
+          class="min-w-[24px] h-6 px-1.5 rounded-full bg-[#F4F0EB] text-xs font-bold tabular-nums text-[#14110F] inline-flex items-center justify-center shrink-0"
+        >
+          {{ store.transactions().length }}
+        </span>
+      </a>
+
+      <a
+        routerLink="/calendar"
+        class="min-h-[56px] glass-card rounded-[24px] px-4 py-3 flex items-center justify-between gap-2 hover:border-[#14110F]/20 transition-colors"
+      >
+        <span class="inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold text-[#14110F] min-w-0">
+          <mat-icon class="text-lg text-[#5F5751] shrink-0">calendar_month</mat-icon>
+          <span class="truncate">{{ i18n.t('navCalendar') }}</span>
+        </span>
+        <mat-icon class="text-base text-[#9B9088] shrink-0 hidden sm:inline-flex">north_east</mat-icon>
+      </a>
+
+      <a
+        routerLink="/settings"
+        class="min-h-[56px] glass-card rounded-[24px] px-4 py-3 flex items-center justify-between gap-2 hover:border-[#14110F]/20 transition-colors"
+      >
+        <span class="inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold text-[#14110F] min-w-0">
+          <mat-icon class="text-lg text-[#5F5751] shrink-0">settings</mat-icon>
+          <span class="truncate">{{ i18n.t('navSettings') }}</span>
+        </span>
+        @if (store.unreadAlertCount() > 0) {
+          <span
+            class="min-w-[24px] h-6 px-1.5 rounded-full bg-[#F9843B]/15 text-xs font-bold tabular-nums text-[#C95C16] inline-flex items-center justify-center shrink-0"
+          >
+            {{ store.unreadAlertCount() }}
+          </span>
+        } @else {
+          <mat-icon class="text-base text-[#9B9088] shrink-0 hidden sm:inline-flex">north_east</mat-icon>
+        }
+      </a>
+
+      @if (!pwa.isInstalled()) {
+        <button
+          type="button"
+          (click)="pwa.promptInstall()"
+          class="min-h-[56px] glass-card rounded-[24px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:border-[#14110F]/20 transition-colors"
+        >
+          <span class="inline-flex items-center gap-2 text-[13px] sm:text-sm font-semibold text-[#14110F] min-w-0">
+            <mat-icon class="text-lg text-[#F9843B] shrink-0">install_mobile</mat-icon>
+            <span class="truncate">{{ i18n.t('navInstallApp') }}</span>
+          </span>
+          <mat-icon class="text-base text-[#9B9088] shrink-0 hidden sm:inline-flex">download</mat-icon>
+        </button>
+      }
+    </div>
+  </section>
+</div>

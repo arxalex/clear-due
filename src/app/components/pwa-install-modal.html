@@ -1,0 +1,52 @@
+@if (!pwa.isOnline()) {
+  <div
+    role="status"
+    class="fixed bottom-5 left-4 z-40 flex items-center gap-2 rounded-full bg-[#14110F] px-4 py-2 text-xs font-medium text-white shadow-md"
+  >
+    <mat-icon class="text-base text-[#F9843B]">cloud_off</mat-icon>
+    <span>{{ i18n.t('offlineBanner') }}</span>
+  </div>
+}
+
+@if (pwa.showInstallGuide()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#14110F]/45 backdrop-blur-xs p-0 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="i18n.t('installTitle')"
+  >
+    <div class="w-full sm:max-w-md glass-card rounded-t-[28px] sm:rounded-[28px] p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-base font-semibold text-[#14110F]">{{ i18n.t('installTitle') }}</h2>
+        <button
+          type="button"
+          (click)="pwa.closeInstallGuide()"
+          [attr.aria-label]="i18n.t('close')"
+          class="w-10 h-10 inline-flex items-center justify-center rounded-full text-[#7A7068] hover:bg-[#14110F]/[0.06]"
+        >
+          <mat-icon class="text-xl">close</mat-icon>
+        </button>
+      </div>
+
+      @if (pwa.isIOS()) {
+        <ol class="space-y-2 text-sm text-[#5F5751] list-decimal list-inside">
+          <li>{{ i18n.t('iosStep1') }}</li>
+          <li>{{ i18n.t('iosStep2') }}</li>
+        </ol>
+      } @else {
+        <ol class="space-y-2 text-sm text-[#5F5751] list-decimal list-inside">
+          <li>{{ i18n.t('desktopStep1') }}</li>
+          <li>{{ i18n.t('desktopStep2') }}</li>
+        </ol>
+      }
+
+      <button
+        type="button"
+        (click)="pwa.closeInstallGuide()"
+        class="w-full min-h-[46px] rounded-full bg-[#14110F] text-white text-sm font-semibold hover:bg-[#2A231F] transition-colors"
+      >
+        {{ i18n.t('gotIt') }}
+      </button>
+    </div>
+  </div>
+}

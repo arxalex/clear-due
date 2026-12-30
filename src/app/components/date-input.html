@@ -1,0 +1,27 @@
+<div
+  class="relative w-full min-w-0 h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] flex items-center justify-between gap-2 focus-within:bg-white focus-within:border-[#F9843B] transition-colors"
+>
+  <span
+    class="min-w-0 truncate text-base sm:text-sm tabular-nums pointer-events-none select-none"
+    [class]="formattedValue() ? 'text-[#14110F]' : 'text-[#9B9088]'"
+  >
+    {{ formattedValue() || placeholder() }}
+  </span>
+
+  <mat-icon
+    aria-hidden="true"
+    class="text-lg text-[#7A7068] shrink-0 pointer-events-none"
+  >
+    calendar_today
+  </mat-icon>
+
+  <input
+    [id]="inputId()"
+    type="date"
+    [formControl]="control()"
+    (input)="onUserInput()"
+    (change)="onUserInput()"
+    (click)="openNativePicker($event)"
+    class="date-native-overlay absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+  />
+</div>

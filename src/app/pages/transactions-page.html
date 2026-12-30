@@ -1,0 +1,148 @@
+<div class="space-y-4">
+  <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#14110F]">
+    {{ i18n.t('transactionsTitle') }}
+  </h1>
+
+  <!-- Summary Row -->
+  <div class="grid grid-cols-3 gap-2.5">
+    <div class="glass-card rounded-[24px] p-3.5 sm:p-4">
+      <p class="text-xs text-[#7A7068] truncate">{{ i18n.t('withdrawalsTotal') }}</p>
+      <p class="mt-1 text-base sm:text-lg font-bold tabular-nums text-red-700">
+        {{ i18n.formatMoney(totals().withdrawals) }}
+      </p>
+    </div>
+    <div class="glass-card rounded-[24px] p-3.5 sm:p-4">
+      <p class="text-xs text-[#7A7068] truncate">{{ i18n.t('depositsTotal') }}</p>
+      <p class="mt-1 text-base sm:text-lg font-bold tabular-nums text-emerald-700">
+        {{ i18n.formatMoney(totals().deposits) }}
+      </p>
+    </div>
+    <div class="glass-card rounded-[24px] p-3.5 sm:p-4">
+      <p class="text-xs text-[#7A7068] truncate">{{ i18n.t('netChange') }}</p>
+      <p class="mt-1 text-base sm:text-lg font-bold tabular-nums text-[#14110F]">
+        {{ totals().net > 0 ? '+' : '' }}{{ i18n.formatMoney(totals().net) }}
+      </p>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="space-y-2.5">
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+      @for (k of kindOptions; track k) {
+        <button
+          type="button"
+          (click)="kindFilter.set(k)"
+          class="min-h-[38px] px-4 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors"
+          [class]="
+            kindFilter() === k
+              ? 'bg-[#14110F] text-white border-[#14110F]'
+              : 'bg-white text-[#5F5751] border-[#14110F]/10 hover:border-[#14110F]/25'
+          "
+        >
+          {{ k === 'all' ? i18n.t('all') : i18n.txKindLabel(k) }}
+        </button>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div class="relative min-w-0">
+        <mat-icon class="text-lg text-[#9B9088] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+          search
+        </mat-icon>
+        <input
+          type="search"
+          [formControl]="searchControl"
+          [placeholder]="i18n.t('search')"
+          [attr.aria-label]="i18n.t('search')"
+          class="w-full min-w-0 min-h-[46px] pl-10 pr-3.5 rounded-2xl border border-[#14110F]/10 bg-white text-sm text-[#14110F] placeholder:text-[#9B9088] focus:outline-none focus:border-[#F9843B]"
+        />
+      </div>
+
+      <select
+        [formControl]="accountControl"
+        [attr.aria-label]="i18n.t('allAccounts')"
+        class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/10 bg-white text-sm text-[#14110F] focus:outline-none focus:border-[#F9843B]"
+      >
+        <option value="all">{{ i18n.t('allAccounts') }}</option>
+        @for (credit of store.credits(); track credit.id) {
+          <option [value]="credit.id">{{ credit.name }}</option>
+        }
+      </select>
+
+      <select
+        [formControl]="periodControl"
+        [attr.aria-label]="i18n.t('allTime')"
+        class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/10 bg-white text-sm text-[#14110F] focus:outline-none focus:border-[#F9843B]"
+      >
+        <option value="all">{{ i18n.t('allTime') }}</option>
+        <option value="month">{{ i18n.t('thisMonth') }}</option>
+        <option value="30d">{{ i18n.t('last30Days') }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- List -->
+  @if (filtered().length === 0) {
+    <div class="glass-card rounded-[28px] px-5 py-10 text-center space-y-3">
+      <p class="text-sm text-[#7A7068]">{{ i18n.t('noTxYet') }}</p>
+      @if (hasActiveFilters()) {
+        <button
+          type="button"
+          (click)="resetFilters()"
+          class="min-h-[42px] px-4 rounded-full border border-[#14110F]/12 text-xs font-semibold text-[#14110F] hover:bg-[#F4F0EB]"
+        >
+          {{ i18n.t('resetFilters') }}
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="glass-card rounded-[28px] divide-y divide-[#14110F]/[0.06] overflow-hidden">
+      @for (tx of filtered(); track tx.id) {
+        <div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+          <a
+            [routerLink]="['/credits', tx.creditId]"
+            class="min-w-0 flex-1 group block focus:outline-none"
+          >
+            <div class="flex items-center gap-1.5 text-sm font-semibold text-[#14110F] group-hover:text-[#C95C16] transition-colors">
+              <span class="truncate">{{ tx.creditName }}</span>
+            </div>
+            <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#7A7068]">
+              <span class="tabular-nums">{{ i18n.formatShortDate(tx.date) }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ i18n.txKindLabel(tx.kind) }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ sourceLabel(tx) }}</span>
+              @if (tx.note) {
+                <span aria-hidden="true">·</span>
+                <span class="truncate max-w-[180px]">{{ tx.note }}</span>
+              }
+            </div>
+          </a>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="text-right">
+              <p
+                class="text-sm font-bold tabular-nums"
+                [class]="tx.kind === 'withdraw' ? 'text-red-700' : 'text-emerald-700'"
+              >
+                {{ tx.kind === 'withdraw' ? '-' : '+' }}{{ i18n.formatMoney(tx.amount, txCurrency(tx)) }}
+              </p>
+              <p class="text-xs text-[#9B9088] tabular-nums">
+                {{ i18n.t('balanceAfter', { amt: i18n.formatMoney(tx.balanceAfter, txCurrency(tx)) }) }}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              (click)="deleteTx(tx)"
+              [attr.aria-label]="i18n.t('delete')"
+              class="min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-full text-[#9B9088] hover:text-red-700 hover:bg-red-50 transition-colors"
+            >
+              <mat-icon class="text-lg">delete_outline</mat-icon>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

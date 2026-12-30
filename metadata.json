@@ -1,0 +1,6 @@
+{
+  "name": "ClearDue — Credit & Payment Tracker",
+  "description": "Mobile-first offline PWA for tracking credit cards with penalty-free grace periods, Pay in 4 plans, installments, mortgages, and local payment reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

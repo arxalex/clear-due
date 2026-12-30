@@ -1,0 +1,330 @@
+<div class="max-w-2xl mx-auto space-y-4">
+  <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#14110F]">
+    {{ i18n.t('settingsTitle') }}
+  </h1>
+
+  <!-- Language & Currency -->
+  <section class="glass-card rounded-[28px] p-5 space-y-4">
+    <div class="flex items-center justify-between gap-3">
+      <span class="text-sm font-bold text-[#14110F]">{{ i18n.t('languageLabel') }}</span>
+      <div class="inline-flex rounded-full bg-[#F4F0EB] p-1 gap-1">
+        @for (opt of langs; track opt.code) {
+          <button
+            type="button"
+            (click)="setLang(opt.code)"
+            class="min-h-[36px] px-4 rounded-full text-xs font-semibold transition-colors"
+            [class]="
+              i18n.lang() === opt.code
+                ? 'bg-[#14110F] text-white'
+                : 'text-[#5F5751] hover:text-[#14110F]'
+            "
+          >
+            {{ opt.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="pt-3.5 border-t border-[#14110F]/[0.06] space-y-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span class="block text-sm font-bold text-[#14110F]">{{ i18n.t('currencyLabel') }}</span>
+          <span class="block text-xs text-[#7A7068]">{{ i18n.t('currencyHint') }}</span>
+        </div>
+        <div class="inline-flex rounded-full bg-[#F4F0EB] p-1 gap-1 shrink-0">
+          @for (cur of currencies; track cur) {
+            <button
+              type="button"
+              (click)="setCurrency(cur)"
+              class="min-h-[36px] px-3.5 rounded-full text-xs font-semibold transition-colors"
+              [class]="
+                i18n.currency() === cur
+                  ? 'bg-[#14110F] text-white'
+                  : 'text-[#5F5751] hover:text-[#14110F]'
+              "
+            >
+              {{ cur }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 text-xs text-[#7A7068] tabular-nums">
+        <span class="truncate">{{ rateSummaryLine() }}</span>
+        <button
+          type="button"
+          (click)="refreshRates()"
+          [disabled]="fx.loading()"
+          [attr.aria-label]="i18n.t('refreshRates')"
+          class="min-h-[32px] min-w-[32px] rounded-full inline-flex items-center justify-center text-[#5F5751] hover:bg-[#F4F0EB] hover:text-[#14110F] transition-colors shrink-0 disabled:opacity-50"
+        >
+          <mat-icon class="text-base" [class.animate-spin]="fx.loading()">refresh</mat-icon>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Active Alerts -->
+  <section class="glass-card rounded-[28px] overflow-hidden">
+    <div class="px-5 py-4 border-b border-[#14110F]/[0.06] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <h2 class="text-sm font-bold text-[#14110F]">{{ i18n.t('alertsSection') }}</h2>
+        @if (store.unreadAlertCount() > 0) {
+          <span class="text-xs font-semibold tabular-nums text-[#C95C16]">
+            · {{ i18n.t('unreadCount', { n: store.unreadAlertCount() }) }}
+          </span>
+        }
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        @if (store.unreadAlertCount() > 0) {
+          <button
+            type="button"
+            (click)="store.markAllAlertsRead()"
+            class="min-h-[38px] px-3 rounded-full text-xs font-semibold text-[#5F5751] hover:bg-[#F4F0EB]"
+          >
+            {{ i18n.t('markAllRead') }}
+          </button>
+        }
+        <button
+          type="button"
+          (click)="triggerTestAlert()"
+          class="min-h-[38px] px-3.5 inline-flex items-center gap-1 rounded-full border border-[#14110F]/10 bg-[#FAF8F5] text-xs font-semibold text-[#14110F] hover:bg-[#F4F0EB]"
+        >
+          <mat-icon class="text-base text-[#F9843B]">notifications_active</mat-icon>
+          <span>{{ i18n.t('testAlert') }}</span>
+        </button>
+      </div>
+    </div>
+
+    @if (store.alerts().length === 0) {
+      <div class="px-5 py-6 text-center text-sm text-[#7A7068]">
+        {{ i18n.t('noAlerts') }}
+      </div>
+    } @else {
+      <div class="divide-y divide-[#14110F]/[0.06]">
+        @for (alert of store.alerts(); track alert.id) {
+          <div
+            class="px-5 py-3.5 flex items-center justify-between gap-3"
+            [class.opacity-55]="alert.read"
+          >
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold text-[#14110F] truncate">{{ alert.title }}</p>
+              <p class="text-xs text-[#7A7068] truncate">{{ alert.message }}</p>
+            </div>
+            @if (!alert.read) {
+              <button
+                type="button"
+                (click)="markRead(alert)"
+                class="min-h-[38px] px-3.5 rounded-full border border-[#14110F]/10 bg-[#FAF8F5] text-xs font-semibold text-[#14110F] hover:bg-[#F4F0EB] shrink-0"
+              >
+                {{ i18n.t('markRead') }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Browser Notifications -->
+  <section class="glass-card rounded-[28px] p-5 space-y-4">
+    <div class="flex items-center justify-between gap-3">
+      <span class="text-sm font-bold text-[#14110F]">{{ i18n.t('browserAlerts') }}</span>
+
+      @if (notifications.permission() === 'granted') {
+        <button
+          type="button"
+          (click)="toggleBrowserEnabled()"
+          class="min-h-[40px] px-4 rounded-full text-xs font-semibold transition-colors"
+          [class]="
+            store.settings().browserEnabled
+              ? 'bg-emerald-700 text-white'
+              : 'border border-[#14110F]/12 text-[#5F5751] hover:bg-[#F4F0EB]'
+          "
+        >
+          {{ store.settings().browserEnabled ? i18n.t('enabled') : i18n.t('paused') }}
+        </button>
+      } @else if (notifications.permission() === 'denied') {
+        <span class="text-xs font-semibold text-red-700">{{ i18n.t('blocked') }}</span>
+      } @else if (notifications.permission() === 'unsupported') {
+        <span class="text-xs text-[#7A7068]">{{ i18n.t('unsupported') }}</span>
+      } @else {
+        <button
+          type="button"
+          (click)="notifications.requestBrowserPermission()"
+          class="min-h-[40px] px-4 rounded-full bg-[#14110F] text-white text-xs font-semibold hover:bg-[#F9843B] transition-colors"
+        >
+          {{ i18n.t('enable') }}
+        </button>
+      }
+    </div>
+
+    <div class="pt-3.5 border-t border-[#14110F]/[0.06] flex items-center justify-between gap-3">
+      <span class="text-xs font-semibold text-[#5F5751]">{{ i18n.t('leadDaysLabel') }}</span>
+      <div class="flex items-center gap-1">
+        @for (days of leadOptions; track days) {
+          <button
+            type="button"
+            (click)="setLeadDays(days)"
+            class="min-h-[36px] min-w-[42px] px-3 rounded-full text-xs font-semibold tabular-nums border transition-colors"
+            [class]="
+              store.settings().leadDays === days
+                ? 'bg-[#14110F] text-white border-[#14110F]'
+                : 'bg-[#FAF8F5] text-[#5F5751] border-[#14110F]/10 hover:border-[#14110F]/25'
+            "
+          >
+            {{ i18n.lang() === 'uk' ? days + ' дн.' : days + 'd' }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="pt-3.5 border-t border-[#14110F]/[0.06] grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        (click)="toggleSetting('notifyGracePeriods')"
+        class="min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-2 transition-colors"
+        [class]="
+          store.settings().notifyGracePeriods
+            ? 'border-[#14110F]/20 bg-[#FAF8F5] text-[#14110F]'
+            : 'border-[#14110F]/[0.08] bg-white text-[#7A7068]'
+        "
+      >
+        <span class="truncate">{{ i18n.t('alertGrace') }}</span>
+        <mat-icon
+          class="text-base shrink-0"
+          [class]="store.settings().notifyGracePeriods ? 'text-[#F9843B]' : 'text-[#9B9088]'"
+        >
+          {{ store.settings().notifyGracePeriods ? 'check_box' : 'check_box_outline_blank' }}
+        </mat-icon>
+      </button>
+
+      <button
+        type="button"
+        (click)="toggleSetting('notifyPayIn4')"
+        class="min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-2 transition-colors"
+        [class]="
+          store.settings().notifyPayIn4
+            ? 'border-[#14110F]/20 bg-[#FAF8F5] text-[#14110F]'
+            : 'border-[#14110F]/[0.08] bg-white text-[#7A7068]'
+        "
+      >
+        <span class="truncate">{{ i18n.t('alertSplit') }}</span>
+        <mat-icon
+          class="text-base shrink-0"
+          [class]="store.settings().notifyPayIn4 ? 'text-[#F9843B]' : 'text-[#9B9088]'"
+        >
+          {{ store.settings().notifyPayIn4 ? 'check_box' : 'check_box_outline_blank' }}
+        </mat-icon>
+      </button>
+
+      <button
+        type="button"
+        (click)="toggleSetting('notifyInstallments')"
+        class="min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-2 transition-colors"
+        [class]="
+          store.settings().notifyInstallments
+            ? 'border-[#14110F]/20 bg-[#FAF8F5] text-[#14110F]'
+            : 'border-[#14110F]/[0.08] bg-white text-[#7A7068]'
+        "
+      >
+        <span class="truncate">{{ i18n.t('alertInstallment') }}</span>
+        <mat-icon
+          class="text-base shrink-0"
+          [class]="store.settings().notifyInstallments ? 'text-[#F9843B]' : 'text-[#9B9088]'"
+        >
+          {{ store.settings().notifyInstallments ? 'check_box' : 'check_box_outline_blank' }}
+        </mat-icon>
+      </button>
+
+      <button
+        type="button"
+        (click)="toggleSetting('notifyMortgage')"
+        class="min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-2 transition-colors"
+        [class]="
+          store.settings().notifyMortgage
+            ? 'border-[#14110F]/20 bg-[#FAF8F5] text-[#14110F]'
+            : 'border-[#14110F]/[0.08] bg-white text-[#7A7068]'
+        "
+      >
+        <span class="truncate">{{ i18n.t('alertMortgage') }}</span>
+        <mat-icon
+          class="text-base shrink-0"
+          [class]="store.settings().notifyMortgage ? 'text-[#F9843B]' : 'text-[#9B9088]'"
+        >
+          {{ store.settings().notifyMortgage ? 'check_box' : 'check_box_outline_blank' }}
+        </mat-icon>
+      </button>
+    </div>
+  </section>
+
+  <!-- App Install -->
+  <section class="glass-card rounded-[28px] p-5 flex items-center justify-between gap-3">
+    <span class="text-sm font-bold text-[#14110F]">{{ i18n.t('pwaInstallSection') }}</span>
+    @if (pwa.isInstalled()) {
+      <span class="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1">
+        <mat-icon class="text-base">check_circle</mat-icon>
+        {{ i18n.t('pwaInstalled') }}
+      </span>
+    } @else {
+      <button
+        type="button"
+        (click)="pwa.promptInstall()"
+        class="min-h-[42px] px-4 inline-flex items-center gap-1.5 rounded-full bg-[#14110F] text-white text-xs font-semibold hover:bg-[#F9843B] transition-colors"
+      >
+        <mat-icon class="text-base">install_mobile</mat-icon>
+        <span>{{ i18n.t('navInstallApp') }}</span>
+      </button>
+    }
+  </section>
+
+  <!-- Local Data -->
+  <section class="glass-card rounded-[28px] p-5 space-y-3">
+    <h2 class="text-sm font-bold text-[#14110F]">{{ i18n.t('localDataSection') }}</h2>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <button
+        type="button"
+        (click)="exportData()"
+        class="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#14110F]/10 bg-[#FAF8F5] text-xs font-semibold text-[#14110F] hover:bg-[#F4F0EB]"
+      >
+        <mat-icon class="text-base">download</mat-icon>
+        <span>{{ i18n.t('exportJson') }}</span>
+      </button>
+
+      <label
+        class="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#14110F]/10 bg-[#FAF8F5] text-xs font-semibold text-[#14110F] hover:bg-[#F4F0EB] cursor-pointer"
+      >
+        <mat-icon class="text-base">upload</mat-icon>
+        <span>{{ i18n.t('importJson') }}</span>
+        <input
+          type="file"
+          accept="application/json,.json"
+          class="sr-only"
+          (change)="importData($event)"
+        />
+      </label>
+
+      @if (confirmingClear()) {
+        <button
+          type="button"
+          (click)="confirmClearAll()"
+          class="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 rounded-full bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
+        >
+          <mat-icon class="text-base">delete_forever</mat-icon>
+          <span>{{ i18n.t('confirmClear') }}</span>
+        </button>
+      } @else {
+        <button
+          type="button"
+          (click)="confirmingClear.set(true)"
+          class="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white text-xs font-semibold text-red-700 hover:bg-red-50"
+        >
+          <mat-icon class="text-base">delete_outline</mat-icon>
+          <span>{{ i18n.t('clearAll') }}</span>
+        </button>
+      }
+    </div>
+  </section>
+</div>

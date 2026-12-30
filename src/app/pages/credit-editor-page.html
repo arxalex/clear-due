@@ -1,0 +1,579 @@
+<div class="max-w-xl mx-auto space-y-4">
+  @if (notFound()) {
+    <div class="glass-card rounded-[28px] p-8 text-center space-y-3">
+      <h1 class="text-lg font-bold text-[#14110F]">{{ i18n.t('notFound') }}</h1>
+      <a
+        routerLink="/credits"
+        class="min-h-[44px] px-5 inline-flex items-center rounded-full bg-[#14110F] text-white text-sm font-semibold hover:bg-[#F9843B] transition-colors"
+      >
+        {{ i18n.t('navAllCredits') }}
+      </a>
+    </div>
+  } @else {
+    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#14110F]">
+      {{
+        isEditMode()
+          ? i18n.t('editCreditTitle', { type: typeLabel() })
+          : i18n.t('newCreditTitle', { type: typeLabel() })
+      }}
+    </h1>
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="onSubmit()"
+      class="glass-card rounded-[28px] p-5 sm:p-6 space-y-4"
+    >
+      <div>
+        <label for="ed-name" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+          {{ creditType() === 'credit_card' ? i18n.t('cardNameLabel') : i18n.t('nameLabel') }}
+        </label>
+        <input
+          id="ed-name"
+          type="text"
+          formControlName="name"
+          class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+        />
+        @if (showError('name')) {
+          <p class="mt-1 text-xs text-red-700">{{ i18n.t('requiredError') }}</p>
+        }
+      </div>
+
+      @switch (creditType()) {
+        @case ('credit_card') {
+          <div>
+            <label for="cc-limit" class="flex items-center text-xs font-semibold text-[#5F5751] mb-1.5">
+              <span>{{ i18n.t('limitLabel') }}</span>
+              <app-info-tip [text]="i18n.t('tipCardLimit')" />
+            </label>
+            <input
+              id="cc-limit"
+              type="number"
+              step="1"
+              min="1"
+              formControlName="totalAmount"
+              class="w-full min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+            />
+          </div>
+        }
+
+        @case ('pay_in_4') {
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="min-w-0">
+              <label for="sp-total" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('totalAmountLabel') }}
+              </label>
+              <input
+                id="sp-total"
+                type="number"
+                step="0.01"
+                min="1"
+                formControlName="totalAmount"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="sp-first" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('firstPayLabel') }}
+              </label>
+              <app-date-input
+                inputId="sp-first"
+                [control]="form.controls.nextPaymentDate"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div class="min-w-0">
+              <label for="sp-count" class="flex items-center text-xs font-semibold text-[#5F5751] mb-1.5">
+                <span>{{ i18n.t('paymentsCountLabel') }}</span>
+                <app-info-tip [text]="i18n.t('tipSplitCount')" />
+              </label>
+              <input
+                id="sp-count"
+                type="number"
+                min="2"
+                max="36"
+                formControlName="splitPaymentCount"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="sp-paid" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('paidCountLabel') }}
+              </label>
+              <input
+                id="sp-paid"
+                type="number"
+                min="0"
+                max="35"
+                formControlName="paidInstallments"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="sp-interval" class="flex items-center text-xs font-semibold text-[#5F5751] mb-1.5">
+                <span>{{ i18n.t('intervalDaysLabel') }}</span>
+                <app-info-tip [text]="i18n.t('tipSplitInterval')" align="right" />
+              </label>
+              <input
+                id="sp-interval"
+                type="number"
+                min="7"
+                max="31"
+                formControlName="payIn4IntervalDays"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+          </div>
+        }
+
+        @case ('installment') {
+          <div class="grid grid-cols-2 gap-3.5">
+            <div class="min-w-0">
+              <label for="inst-total" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('totalAmountLabel') }}
+              </label>
+              <input
+                id="inst-total"
+                type="number"
+                step="0.01"
+                min="1"
+                formControlName="totalAmount"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="inst-balance" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('leftLabel') }}
+              </label>
+              <input
+                id="inst-balance"
+                type="number"
+                step="0.01"
+                min="0"
+                formControlName="balance"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+            <div class="min-w-0">
+              <label for="inst-monthly" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('monthlyPayLabel') }}
+              </label>
+              <input
+                id="inst-monthly"
+                type="number"
+                step="0.01"
+                min="1"
+                formControlName="nextPaymentAmount"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="inst-pay-day" class="flex items-center text-xs font-semibold text-[#5F5751] mb-1.5">
+                <span>{{ i18n.t('paymentDayLabel') }}</span>
+                <app-info-tip [text]="i18n.t('tipPaymentDay')" align="right" />
+              </label>
+              <select
+                id="inst-pay-day"
+                formControlName="paymentDayOfMonth"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              >
+                @for (day of paymentDayOptions; track day) {
+                  <option [ngValue]="day">{{ i18n.t('dayOfMonthOption', { n: day }) }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div class="min-w-0">
+              <label for="inst-total-mo" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('totalMonthsLabel') }}
+              </label>
+              <input
+                id="inst-total-mo"
+                type="number"
+                min="2"
+                max="120"
+                formControlName="totalInstallments"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="inst-paid-mo" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('paidCountLabel') }}
+              </label>
+              <input
+                id="inst-paid-mo"
+                type="number"
+                min="0"
+                formControlName="paidInstallments"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="inst-apr" class="flex items-center text-xs font-semibold text-[#5F5751] mb-1.5">
+                <span>{{ i18n.t('aprLabel') }}</span>
+                <app-info-tip [text]="i18n.t('tipApr')" align="right" />
+              </label>
+              <input
+                id="inst-apr"
+                type="number"
+                step="0.01"
+                min="0"
+                formControlName="apr"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+          </div>
+        }
+
+        @case ('mortgage') {
+          <div class="grid grid-cols-2 gap-3.5">
+            <div class="min-w-0">
+              <label for="mort-balance" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('leftLabel') }}
+              </label>
+              <input
+                id="mort-balance"
+                type="number"
+                step="1"
+                min="1"
+                formControlName="balance"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="mort-total" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('originalLoanLabel') }}
+              </label>
+              <input
+                id="mort-total"
+                type="number"
+                step="1"
+                min="1"
+                formControlName="totalAmount"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-end">
+            <div class="min-w-0">
+              <label for="mort-monthly" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('monthlyPayLabel') }}
+              </label>
+              <input
+                id="mort-monthly"
+                type="number"
+                step="0.01"
+                min="1"
+                formControlName="nextPaymentAmount"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="mort-pay-day" class="flex items-center text-xs font-semibold text-[#5F5751] mb-1.5">
+                <span>{{ i18n.t('paymentDayLabel') }}</span>
+                <app-info-tip [text]="i18n.t('tipPaymentDay')" align="right" />
+              </label>
+              <select
+                id="mort-pay-day"
+                formControlName="paymentDayOfMonth"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              >
+                @for (day of paymentDayOptions; track day) {
+                  <option [ngValue]="day">{{ i18n.t('dayOfMonthOption', { n: day }) }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5 items-end">
+            <div class="min-w-0">
+              <label for="mort-apr" class="flex items-center text-xs font-semibold text-[#5F5751] mb-1.5">
+                <span>{{ i18n.t('aprLabel') }}</span>
+                <app-info-tip [text]="i18n.t('tipApr')" />
+              </label>
+              <input
+                id="mort-apr"
+                type="number"
+                step="0.005"
+                min="0"
+                formControlName="apr"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+            <div class="min-w-0">
+              <label for="mort-rem" class="block text-xs font-semibold text-[#5F5751] mb-1.5">
+                {{ i18n.t('remainingMonthsLabel') }}
+              </label>
+              <input
+                id="mort-rem"
+                type="number"
+                min="1"
+                max="480"
+                formControlName="remainingMonths"
+                class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+          </div>
+        }
+      }
+
+      <!-- Collapsed Advanced Settings (all credit types) -->
+      <div class="pt-2 border-t border-[#14110F]/[0.06]">
+        <button
+          type="button"
+          (click)="advancedOpen.set(!advancedOpen())"
+          [attr.aria-expanded]="advancedOpen()"
+          class="w-full min-h-[44px] flex items-center justify-between gap-2 text-xs font-semibold text-[#5F5751] hover:text-[#14110F] transition-colors"
+        >
+          <span>{{ i18n.t('advancedLabel') }}</span>
+          <mat-icon class="text-lg">
+            {{ advancedOpen() ? 'expand_less' : 'expand_more' }}
+          </mat-icon>
+        </button>
+
+        @if (advancedOpen()) {
+          <div class="pt-2 pb-1 space-y-3.5">
+            <!-- Per-credit Currency Selector (defaults to Settings currency) -->
+            <div class="glass-sub rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+              <span class="flex items-center text-xs font-semibold text-[#14110F]">
+                <span>{{ i18n.t('currencyLabel') }}</span>
+                <app-info-tip [text]="i18n.t('tipCreditCurrency')" />
+              </span>
+              <div
+                role="radiogroup"
+                [attr.aria-label]="i18n.t('currencyLabel')"
+                class="inline-flex rounded-full bg-[#EFEAE4] p-1 gap-1 shrink-0"
+              >
+                @for (cur of currencies; track cur) {
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="form.controls.currency.value === cur"
+                    (click)="setCreditCurrency(cur)"
+                    class="min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors"
+                    [class]="
+                      form.controls.currency.value === cur
+                        ? 'bg-[#14110F] text-white'
+                        : 'text-[#5F5751] hover:text-[#14110F]'
+                    "
+                  >
+                    {{ cur }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (creditType() === 'credit_card') {
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="min-w-0">
+                  <label for="cc-grace-months" class="flex items-center text-xs font-medium text-[#5F5751] mb-1.5">
+                    <span>{{ i18n.t('graceMonthsLabel') }}</span>
+                    <app-info-tip [text]="i18n.t('tipGraceMonths')" />
+                  </label>
+                  <input
+                    id="cc-grace-months"
+                    type="number"
+                    min="1"
+                    max="24"
+                    formControlName="gracePeriodMonths"
+                    class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+                  />
+                </div>
+
+                <div class="min-w-0">
+                  <label for="cc-grace-day" class="flex items-center text-xs font-medium text-[#5F5751] mb-1.5">
+                    <span>{{ i18n.t('graceCutoffDayLabel') }}</span>
+                    <app-info-tip [text]="i18n.t('tipGraceDay')" />
+                  </label>
+                  <select
+                    id="cc-grace-day"
+                    formControlName="graceCutoffDay"
+                    class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+                  >
+                    <option [ngValue]="0">{{ i18n.t('lastDayOfMonth') }}</option>
+                    @for (day of cutoffDayOptions; track day) {
+                      <option [ngValue]="day">{{ i18n.t('dayOfMonthOption', { n: day }) }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div class="min-w-0">
+                  <label for="cc-apr" class="flex items-center text-xs font-medium text-[#5F5751] mb-1.5">
+                    <span>{{ i18n.t('aprLabel') }}</span>
+                    <app-info-tip [text]="i18n.t('tipApr')" align="right" />
+                  </label>
+                  <input
+                    id="cc-apr"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    formControlName="apr"
+                    class="w-full min-w-0 min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+                  />
+                </div>
+              </div>
+            }
+
+            @if (creditType() === 'pay_in_4') {
+              <div>
+                <label for="sp-apr" class="flex items-center text-xs font-medium text-[#5F5751] mb-1.5">
+                  <span>{{ i18n.t('aprLabel') }}</span>
+                  <app-info-tip [text]="i18n.t('tipApr')" />
+                </label>
+                <input
+                  id="sp-apr"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  formControlName="apr"
+                  class="w-full min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+                />
+              </div>
+            }
+
+            @if (creditType() === 'mortgage') {
+              <div>
+                <label for="mort-escrow" class="flex items-center text-xs font-medium text-[#5F5751] mb-1.5">
+                  <span>{{ i18n.t('escrowLabel') }}</span>
+                  <app-info-tip [text]="i18n.t('tipEscrow')" />
+                </label>
+                <input
+                  id="mort-escrow"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  formControlName="escrowAmount"
+                  class="w-full min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm tabular-nums text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+                />
+              </div>
+            }
+
+            <!-- Include in stats toggles -->
+            <div class="glass-sub rounded-2xl divide-y divide-[#14110F]/[0.06]">
+              <div class="px-4 py-3 min-h-[50px] flex items-center justify-between gap-3">
+                <span class="flex items-center text-xs font-semibold text-[#14110F]">
+                  <span>{{ i18n.t('includeInPayThisMonth') }}</span>
+                  <app-info-tip [text]="i18n.t('tipIncludeMonth')" />
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  id="adv-include-month"
+                  [attr.aria-checked]="form.controls.includeInPayThisMonth.value"
+                  [attr.aria-label]="i18n.t('includeInPayThisMonth')"
+                  (click)="toggleInclude('includeInPayThisMonth')"
+                  class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#F9843B]/30"
+                  [class]="form.controls.includeInPayThisMonth.value ? 'bg-[#F9843B]' : 'bg-[#DDD5CC]'"
+                >
+                  <span
+                    class="inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform"
+                    [class]="form.controls.includeInPayThisMonth.value ? 'translate-x-6' : 'translate-x-1'"
+                  ></span>
+                </button>
+              </div>
+
+              <div class="px-4 py-3 min-h-[50px] flex items-center justify-between gap-3">
+                <span class="flex items-center text-xs font-semibold text-[#14110F]">
+                  <span>{{ i18n.t('includeInPayTotal') }}</span>
+                  <app-info-tip [text]="i18n.t('tipIncludeTotal')" />
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  id="adv-include-total"
+                  [attr.aria-checked]="form.controls.includeInPayTotal.value"
+                  [attr.aria-label]="i18n.t('includeInPayTotal')"
+                  (click)="toggleInclude('includeInPayTotal')"
+                  class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#F9843B]/30"
+                  [class]="form.controls.includeInPayTotal.value ? 'bg-[#F9843B]' : 'bg-[#DDD5CC]'"
+                >
+                  <span
+                    class="inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform"
+                    [class]="form.controls.includeInPayTotal.value ? 'translate-x-6' : 'translate-x-1'"
+                  ></span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="ed-notes" class="block text-xs font-medium text-[#5F5751] mb-1.5">
+                {{ i18n.t('notesLabel') }}
+              </label>
+              <input
+                id="ed-notes"
+                type="text"
+                formControlName="notes"
+                class="w-full min-h-[46px] px-3.5 rounded-2xl border border-[#14110F]/12 bg-[#FAF8F5] text-sm text-[#14110F] focus:bg-white focus:border-[#F9843B] focus:outline-none"
+              />
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (formError()) {
+        <p role="alert" class="text-xs font-medium text-red-700">{{ formError() }}</p>
+      }
+
+      <div class="pt-3 border-t border-[#14110F]/[0.06] flex items-center justify-between gap-2">
+        @if (isEditMode()) {
+          @if (confirmDelete()) {
+            <button
+              type="button"
+              (click)="deleteCurrent()"
+              class="min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded-full bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
+            >
+              <mat-icon class="text-base">delete_forever</mat-icon>
+              <span>{{ i18n.t('confirmDelete') }}</span>
+            </button>
+          } @else {
+            <button
+              type="button"
+              (click)="confirmDelete.set(true)"
+              class="min-h-[44px] px-3.5 inline-flex items-center gap-1 rounded-full text-xs font-semibold text-red-700 hover:bg-red-50"
+            >
+              <mat-icon class="text-base">delete_outline</mat-icon>
+              <span>{{ i18n.t('deleteCredit') }}</span>
+            </button>
+          }
+        } @else {
+          <a
+            routerLink="/add"
+            class="min-h-[44px] px-4 inline-flex items-center rounded-full border border-[#14110F]/12 text-sm font-semibold text-[#5F5751] hover:bg-[#F4F0EB]"
+          >
+            {{ i18n.t('cancel') }}
+          </a>
+        }
+
+        <div class="flex items-center gap-2 ml-auto">
+          @if (isEditMode()) {
+            <a
+              [routerLink]="['/credits', editingCredit()!.id]"
+              class="min-h-[44px] px-4 inline-flex items-center rounded-full border border-[#14110F]/12 text-sm font-semibold text-[#5F5751] hover:bg-[#F4F0EB]"
+            >
+              {{ i18n.t('cancel') }}
+            </a>
+          }
+          <button
+            type="submit"
+            class="min-h-[44px] px-5 inline-flex items-center gap-1.5 rounded-full bg-[#14110F] text-white text-sm font-semibold hover:bg-[#F9843B] transition-colors"
+          >
+            @if (!isEditMode() && creditType() === 'credit_card') {
+              <span>{{ i18n.t('next') }}</span>
+              <mat-icon class="text-lg">arrow_forward</mat-icon>
+            } @else {
+              <mat-icon class="text-lg">save</mat-icon>
+              <span>{{ i18n.t('save') }}</span>
+            }
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+</div>

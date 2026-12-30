@@ -1,0 +1,167 @@
+<div class="space-y-4">
+  <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#14110F]">
+    {{ i18n.t('calendarTitle') }}
+  </h1>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Calendar Grid -->
+    <section class="lg:col-span-6 glass-card rounded-[28px] p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-2 mb-3.5">
+        <h2 class="text-sm font-bold text-[#14110F]">
+          {{ i18n.formatMonthYear(viewYear(), viewMonth()) }}
+        </h2>
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            (click)="shiftMonth(-1)"
+            aria-label="Previous month"
+            class="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full text-[#5F5751] hover:bg-[#F4F0EB]"
+          >
+            <mat-icon class="text-lg">chevron_left</mat-icon>
+          </button>
+          <button
+            type="button"
+            (click)="goToday()"
+            class="min-h-[38px] px-3 rounded-full text-xs font-semibold text-[#14110F] bg-[#F4F0EB] hover:bg-[#E8E0D7]"
+          >
+            {{ i18n.t('today') }}
+          </button>
+          <button
+            type="button"
+            (click)="shiftMonth(1)"
+            aria-label="Next month"
+            class="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-full text-[#5F5751] hover:bg-[#F4F0EB]"
+          >
+            <mat-icon class="text-lg">chevron_right</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#9B9088] mb-1.5">
+        @for (wd of weekdays(); track wd) {
+          <div class="py-1">{{ wd }}</div>
+        }
+      </div>
+
+      <div class="grid grid-cols-7 gap-1">
+        @for (cell of calendarCells(); track cell.iso) {
+          <button
+            type="button"
+            (click)="toggleDate(cell.iso)"
+            class="min-h-[44px] rounded-2xl flex flex-col items-center justify-center gap-1 text-xs font-semibold tabular-nums transition-colors border"
+            [class]="
+              selectedDate() === cell.iso
+                ? 'bg-[#14110F] text-white border-[#14110F]'
+                : cell.isToday
+                  ? 'bg-[#F9843B]/15 text-[#B85010] border-[#F9843B]/40'
+                  : cell.inMonth
+                    ? 'bg-white text-[#14110F] border-transparent hover:bg-[#F4F0EB]'
+                    : 'bg-white text-[#C6BCB3] border-transparent'
+            "
+          >
+            <span>{{ cell.dayNum }}</span>
+            <span class="flex items-center gap-0.5 h-1.5">
+              @if (cell.hasOverdue) {
+                <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>
+              }
+              @if (cell.hasGrace) {
+                <span class="w-1.5 h-1.5 rounded-full bg-[#F9843B]"></span>
+              }
+              @if (cell.events.length > 0 && !cell.hasOverdue && !cell.hasGrace) {
+                <span
+                  class="w-1.5 h-1.5 rounded-full"
+                  [class]="selectedDate() === cell.iso ? 'bg-white' : 'bg-[#14110F]'"
+                ></span>
+              }
+            </span>
+          </button>
+        }
+      </div>
+
+      <div class="mt-3.5 pt-3 border-t border-[#14110F]/[0.06] flex items-center justify-between text-xs text-[#7A7068]">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-[#14110F]"></span>
+            {{ i18n.t('legendDue') }}
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-[#F9843B]"></span>
+            {{ i18n.t('legendGrace') }}
+          </span>
+          <span class="inline-flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-red-600"></span>
+            {{ i18n.t('legendOverdue') }}
+          </span>
+        </div>
+        @if (selectedDate()) {
+          <button
+            type="button"
+            (click)="selectedDate.set(null)"
+            class="text-xs font-semibold text-[#C95C16] hover:underline"
+          >
+            {{ i18n.t('showAll') }}
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- Events List -->
+    <section class="lg:col-span-6 glass-card rounded-[28px] overflow-hidden">
+      @if (visibleEvents().length === 0) {
+        <div class="px-5 py-10 text-center text-sm text-[#7A7068]">
+          {{ i18n.t('noEventsDate') }}
+        </div>
+      } @else {
+        <div class="divide-y divide-[#14110F]/[0.06]">
+          @for (item of visibleEvents(); track item.id) {
+            <div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+              <a
+                [routerLink]="['/credits', item.creditId]"
+                class="min-w-0 flex-1 group block focus:outline-none"
+              >
+                <p
+                  class="text-sm font-semibold text-[#14110F] group-hover:text-[#C95C16] transition-colors truncate"
+                >
+                  {{ item.creditName }}
+                </p>
+                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#7A7068]">
+                  <span>
+                    {{ item.kind === 'grace_end' ? i18n.t('graceCutoff') : i18n.typeLabel(item.creditType) }}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span class="tabular-nums">{{ i18n.formatShortDate(item.dueDate) }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    [class]="
+                      item.status === 'overdue'
+                        ? 'font-semibold text-red-700'
+                        : item.status === 'due_soon' || item.kind === 'grace_end'
+                          ? 'font-semibold text-[#C95C16]'
+                          : 'text-[#7A7068]'
+                    "
+                  >
+                    {{ i18n.formatCountdown(item.daysUntil) }}
+                  </span>
+                </div>
+              </a>
+
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="text-sm font-bold tabular-nums text-[#14110F]">
+                  {{ i18n.formatMoney(item.amount, item.currency) }}
+                </span>
+                <button
+                  type="button"
+                  (click)="markPaid(item)"
+                  class="min-h-[42px] px-3.5 inline-flex items-center gap-1 rounded-full bg-[#14110F] text-white text-xs font-semibold hover:bg-[#F9843B] transition-colors"
+                >
+                  <mat-icon class="text-base">check</mat-icon>
+                  <span>{{ i18n.t('paid') }}</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</div>

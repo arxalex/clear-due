@@ -1,0 +1,67 @@
+name: Deploy Frontend to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      base_href:
+        description: 'Optional custom base href (defaults to /<repo>/ or / for *.github.io)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Resolve base href
+        id: base
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.base_href }}" ]; then
+            BASE_HREF="${{ inputs.base_href }}"
+          elif [[ "${{ github.event.repository.name }}" == *.github.io ]]; then
+            BASE_HREF="/"
+          else
+            BASE_HREF="/${{ github.event.repository.name }}/"
+          fi
+          echo "href=${BASE_HREF}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Angular frontend
+        run: npx ng build --configuration=production --base-href "${{ steps.base.outputs.href }}"
+
+      - name: Prepare GitHub Pages static bundle
+        shell: bash
+        run: |
+          DIST_DIR="dist/app/browser"
+          cp "${DIST_DIR}/index.html" "${DIST_DIR}/404.html"
+          touch "${DIST_DIR}/.nojekyll"
+
+      - name: Deploy to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./dist/app/browser
+          force_orphan: true

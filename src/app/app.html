@@ -1,0 +1,102 @@
+<div class="min-h-screen flex flex-col text-[#14110F]">
+  <!-- Sticky Top Header (subpages only) -->
+  @if (!isHome()) {
+    <header class="sticky top-0 z-30 bg-[#F4F0EB]/95 backdrop-blur-md border-b border-[#14110F]/[0.06]">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            (click)="goBack()"
+            [attr.aria-label]="i18n.t('back')"
+            class="w-11 h-11 rounded-full bg-white border border-[#14110F]/[0.06] shadow-[0_4px_12px_rgba(20,14,10,0.05)] inline-flex items-center justify-center text-[#14110F] hover:bg-[#FAF8F5] transition-colors shrink-0"
+          >
+            <mat-icon class="text-xl">arrow_back</mat-icon>
+          </button>
+          <span class="text-sm font-semibold text-[#6F665F] truncate">{{ i18n.t('back') }}</span>
+        </div>
+
+        <a
+          routerLink="/"
+          [attr.aria-label]="i18n.t('home')"
+          class="w-11 h-11 rounded-full bg-white border border-[#14110F]/[0.06] shadow-[0_4px_12px_rgba(20,14,10,0.05)] inline-flex items-center justify-center text-[#14110F] hover:bg-[#FAF8F5] transition-colors shrink-0"
+        >
+          <mat-icon class="text-xl">home</mat-icon>
+        </a>
+      </div>
+    </header>
+  }
+
+  <!-- Main Page Content -->
+  <main
+    class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-[max(1.25rem,env(safe-area-inset-top))] sm:pt-7"
+    [class.pb-8]="isHome() && !pwa.isInstalled()"
+    [class.pb-safe]="!isHome() || pwa.isInstalled()"
+  >
+    <router-outlet />
+  </main>
+
+  <!-- Homepage Footer (hidden in installed PWA mode) -->
+  @if (isHome() && !pwa.isInstalled()) {
+    <footer class="mt-auto border-t border-[#14110F]/[0.06]">
+      <div
+        class="max-w-5xl mx-auto px-4 sm:px-6 py-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] flex flex-col sm:flex-row items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-2.5">
+          <div
+            class="w-8 h-8 rounded-full bg-[#14110F] text-white flex items-center justify-center shrink-0"
+          >
+            <mat-icon class="text-base">account_balance_wallet</mat-icon>
+          </div>
+          <div class="text-left">
+            <p class="text-sm font-bold tracking-tight text-[#14110F] leading-tight">
+              {{ i18n.t('appName') }}
+            </p>
+            <p class="text-xs text-[#7A7068]">
+              {{ i18n.t('footerTagline') }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="pwa.promptInstall()"
+          class="min-h-[40px] px-4 rounded-full bg-white border border-[#14110F]/[0.08] text-xs font-semibold text-[#14110F] hover:bg-[#14110F] hover:text-white inline-flex items-center gap-1.5 transition-colors shadow-[0_4px_12px_rgba(20,14,10,0.04)]"
+        >
+          <mat-icon class="text-base text-[#F9843B]">install_mobile</mat-icon>
+          <span>{{ i18n.t('navInstallApp') }}</span>
+        </button>
+      </div>
+    </footer>
+  }
+
+  <!-- In-app Toasts (bottom-anchored) -->
+  @if (notifications.toasts().length > 0) {
+    <div
+      aria-live="polite"
+      class="fixed bottom-5 right-4 left-4 sm:left-auto sm:w-80 z-50 space-y-2 pointer-events-none"
+    >
+      @for (toast of notifications.toasts(); track toast.id) {
+        <div
+          class="pointer-events-auto rounded-full bg-[#14110F] text-white pl-5 pr-2.5 py-2.5 shadow-lg flex items-center justify-between gap-3"
+        >
+          <div class="min-w-0">
+            <p class="text-xs font-semibold">{{ toast.title }}</p>
+            @if (toast.body) {
+              <p class="text-xs text-[#C7BEB7] truncate">{{ toast.body }}</p>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="notifications.dismissToast(toast.id)"
+            [attr.aria-label]="i18n.t('close')"
+            class="w-9 h-9 inline-flex items-center justify-center rounded-full bg-white/10 text-white/80 hover:text-white shrink-0"
+          >
+            <mat-icon class="text-base">close</mat-icon>
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  <app-pwa-install-modal />
+</div>
